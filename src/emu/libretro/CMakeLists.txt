@@ -24,6 +24,7 @@ target_link_libraries(eka2l1_libretro PRIVATE
     epocutils
     glad
     glm
+    sqlite3
     yaml-cpp)
 
 if (ENABLE_SCRIPTING)

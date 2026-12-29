@@ -78,7 +78,9 @@ namespace eka2l1::drivers {
     }
 
     std::unique_ptr<sensor_driver> sensor_driver::instantiate() {
-#if EKA2L1_PLATFORM(ANDROID)
+#if defined(EKA2L1_LIBRETRO)
+        return std::make_unique<sensor_driver_null>();
+#elif EKA2L1_PLATFORM(ANDROID)
         return std::make_unique<sensor_driver_android>();
 #elif EKA2L1_PLATFORM(IOS)
         return std::make_unique<sensor_driver_ios>();

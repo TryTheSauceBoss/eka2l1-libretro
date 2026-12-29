@@ -131,6 +131,7 @@ namespace eka2l1::drivers {
 
         ogl_state backup;
         std::atomic_bool should_stop;
+        bool presented_in_pump_ = false;
         std::atomic_bool surface_update_needed;
 
         input_descriptors_ogl *active_input_descriptors_;
@@ -213,6 +214,17 @@ namespace eka2l1::drivers {
         void submit_command_list(command_list &cmd_list) override;
 
         void run() override;
+
+        /**
+         * \brief Process queued command lists on the calling thread, for frontends that own the
+         *        GL context themselves (libretro).
+         *
+         * Returns once a frame has been presented, or when max_wait_us has passed without one.
+         *
+         * \returns True if a frame was presented.
+         */
+        bool run_pending(const std::uint64_t max_wait_us);
+
         void abort() override;
         void dispatch(command &cmd) override;
         void bind_swapchain_framebuf() override;

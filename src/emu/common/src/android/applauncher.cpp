@@ -23,6 +23,10 @@
 namespace eka2l1::common {
     bool launch_browser(const std::string &url) {
         auto env = jni::environment();
+        if (!env) {
+            // No Java side, as in the libretro core.
+            return false;
+        }
 
         jstring j_url = env->NewStringUTF(url.c_str());
         jclass clazz = common::jni::find_class("com/github/eka2l1/emu/Emulator");

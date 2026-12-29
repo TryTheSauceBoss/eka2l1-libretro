@@ -29,7 +29,10 @@
 
 namespace eka2l1::drivers::hwrm {
     std::unique_ptr<vibrator> make_suitable_vibrator() {
-#if EKA2L1_PLATFORM(ANDROID)
+#if defined(EKA2L1_LIBRETRO) && EKA2L1_PLATFORM(ANDROID)
+        // A libretro core is loaded into the frontend's process without our Java side.
+        return std::make_unique<vibrator_null>();
+#elif EKA2L1_PLATFORM(ANDROID)
         return std::make_unique<vibrator_jdk>();
 #elif EKA2L1_PLATFORM(IOS)
         return std::make_unique<vibrator_ios>();

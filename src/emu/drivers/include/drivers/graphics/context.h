@@ -77,5 +77,14 @@ namespace eka2l1::drivers::graphics {
         }
     };
 
+    using external_gl_context_factory_func = std::unique_ptr<gl_context> (*)(const drivers::window_system_info &system_info);
+    using external_gl_proc_loader_func = void *(*)(const char *name);
+
+    // Set by frontends that already own a GL context (libretro). When set, make_gl_context
+    // returns what the factory creates instead of a platform context, and GL functions are
+    // loaded through the given loader.
+    extern external_gl_context_factory_func external_gl_context_factory;
+    extern external_gl_proc_loader_func external_gl_proc_loader;
+
     std::unique_ptr<gl_context> make_gl_context(const drivers::window_system_info &system_info, const bool stereo = false, const bool core = true);
 }

@@ -31,7 +31,9 @@
 
 namespace eka2l1::drivers {
     std::unique_ptr<location_driver> make_location_driver() {
-#if EKA2L1_PLATFORM(ANDROID)
+#if defined(EKA2L1_LIBRETRO)
+        return nullptr;
+#elif EKA2L1_PLATFORM(ANDROID)
         return std::make_unique<location_driver_android>();
 #elif EKA2L1_PLATFORM(IOS)
         return std::make_unique<location_driver_ios>();

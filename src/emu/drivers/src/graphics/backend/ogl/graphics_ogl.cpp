@@ -38,6 +38,9 @@
 #include <glad/glad.h>
 #endif
 
+#include <algorithm>
+#include <chrono>
+
 #if EKA2L1_PLATFORM(ANDROID)
 #include <EGL/egl.h>
 #endif
@@ -55,6 +58,21 @@ namespace eka2l1::drivers {
     }
 
     void init_gl_graphics_library(graphics::gl_context::mode api) {
+        if (graphics::external_gl_proc_loader) {
+            // The frontend owns the context and knows how to resolve its functions.
+            const int result = (api == graphics::gl_context::mode::opengl_es)
+                ? gladLoadGLES2Loader(reinterpret_cast<GLADloadproc>(graphics::external_gl_proc_loader))
+                : gladLoadGLLoader(reinterpret_cast<GLADloadproc>(graphics::external_gl_proc_loader));
+
+            if (!result) {
+                LOG_CRITICAL(DRIVER_GRAPHICS, "Loading GL functions through the frontend loader failed");
+                return;
+            }
+
+            glad_set_post_callback(gl_post_callback_for_error);
+            return;
+        }
+
         switch (api) {
             case graphics::gl_context::mode::opengl: {
                 gladLoadGL();
@@ -1905,8 +1923,11 @@ namespace eka2l1::drivers {
 
     void ogl_graphics_driver::display(command &cmd) {
         context_->swap_buffers();
+        presented_in_pump_ = true;
 
-        disp_hook_();
+        if (disp_hook_) {
+            disp_hook_();
+        }
         finish(cmd.status_, 0);
     }
 
@@ -2106,6 +2127,40 @@ namespace eka2l1::drivers {
 
             delete[] list->base_;
         }
+    }
+
+    bool ogl_graphics_driver::run_pending(const std::uint64_t max_wait_us) {
+        presented_in_pump_ = false;
+
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::microseconds(max_wait_us);
+
+        while (!should_stop) {
+            const auto now = std::chrono::steady_clock::now();
+            std::int64_t remaining = std::chrono::duration_cast<std::chrono::microseconds>(deadline - now).count();
+
+            // A zero wait blocks forever in the queue, so always ask for at least a microsecond.
+            std::optional<command_list> list = list_queue.pop(static_cast<int>(std::max<std::int64_t>(remaining, 1)));
+
+            if (list) {
+                for (std::size_t i = 0; i < list->size_; i++) {
+                    dispatch(list->base_[i]);
+                }
+
+                delete[] list->base_;
+
+                if (presented_in_pump_) {
+                    break;
+                }
+
+                continue;
+            }
+
+            if (remaining <= 0) {
+                break;
+            }
+        }
+
+        return presented_in_pump_;
     }
 
     void ogl_graphics_driver::abort() {

@@ -37,7 +37,14 @@ namespace eka2l1::drivers::graphics {
     const std::array<std::pair<int, int>, 11> gl_context::s_desktop_opengl_versions = {
         {{4, 6}, {4, 5}, {4, 4}, {4, 3}, {4, 2}, {4, 1}, {4, 0}, {3, 3}, {3, 2}, {3, 1}, {3, 0} }};
 
+    external_gl_context_factory_func external_gl_context_factory = nullptr;
+    external_gl_proc_loader_func external_gl_proc_loader = nullptr;
+
     std::unique_ptr<gl_context> make_gl_context(const drivers::window_system_info &system_info, const bool stereo, const bool core) {
+        if (external_gl_context_factory) {
+            return external_gl_context_factory(system_info);
+        }
+
 #if EKA2L1_PLATFORM(WIN32)
         return std::make_unique<gl_context_wgl>(system_info, stereo, core);
 #elif EKA2L1_PLATFORM(IOS)

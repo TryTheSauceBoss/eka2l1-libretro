@@ -1,0 +1,38 @@
+# Software Information
+display_name = "Nokia - N-Gage / Symbian (EKA2L1)"
+authors = "EKA2L1 Team"
+supported_extensions = "zip|7z|app|sis|sisx|n-gage|eka2l1"
+corename = "EKA2L1"
+categories = "Emulator"
+license = "GPLv3"
+permissions = ""
+display_version = "git"
+
+# Hardware Information
+manufacturer = "Nokia"
+systemname = "N-Gage"
+systemid = "n_gage"
+
+# Libretro Features
+database = "Nokia - N-Gage"
+supports_no_game = "false"
+savestate = "false"
+cheats = "false"
+input_descriptors = "true"
+memory_descriptors = "false"
+libretro_saves = "false"
+core_options = "true"
+core_options_version = "1.0"
+load_subsystem = "false"
+hw_render = "true"
+required_hw_api = "OpenGL Core >= 3.3 | OpenGL ES >= 3.0"
+needs_fullpath = "true"
+disk_control = "false"
+is_experimental = "true"
+needs_kbd_mouse_focus = "false"
+
+firmware_count = 0
+
+notes = "(!) Copy the system/eka2l1 folder from the core package into RetroArch's system folder.|(!) Put a phone ROM dump (N-Gage: .rom; S60v3: .rom + .rpkg, or a .vpl firmware) in system/eka2l1/firmware. It installs on the next launch.|(!) N-Gage 1.0: load the game card as .zip/.7z (System folder at its root).|(!) N-Gage 2.0 / S60: load the .sis/.sisx. Licences (.ng2l) go in system/eka2l1/licenses."
+
+description = "EKA2L1 is an emulator for Symbian OS phones and the Nokia N-Gage. This core boots the game straight away: N-Gage 1.0 cards are mounted as drive E:, SIS packages are installed once and launched."

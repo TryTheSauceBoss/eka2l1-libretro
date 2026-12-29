@@ -42,7 +42,10 @@ namespace eka2l1::drivers::camera {
 
     collection *get_collection() {
         if (collection_detail == nullptr) {
-#if EKA2L1_PLATFORM(ANDROID)
+#if defined(EKA2L1_LIBRETRO)
+            // No host camera in a libretro core; the guest sees no camera.
+            collection_detail = std::make_unique<collection_null>();
+#elif EKA2L1_PLATFORM(ANDROID)
             collection_detail = std::make_unique<collection_android>();
 #elif EKA2L1_PLATFORM(IOS)
             collection_detail = std::make_unique<collection_ios>();

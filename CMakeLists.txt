@@ -25,6 +25,23 @@ option(EKA2L1_DEPLOY_DMG "Deploy EKA2L1 as .dmg" OFF)
 option(EKA2L1_BUILD_PATCH "Enable building Symbian's DLL patches using Symbian SDK" OFF)
 option(EKA2L1_ENABLE_DISCORD_RICH_PRESENCE "Enable support for Discord Rich Presence" OFF)
 option(EKA2L1_ENABLE_QT_CAMERA "Build the desktop camera backend on Qt Multimedia" ON)
+option(EKA2L1_BUILD_LIBRETRO "Build EKA2L1 as a libretro core instead of the Qt/Android/iOS frontends" OFF)
+
+if (EKA2L1_BUILD_LIBRETRO)
+    # Everything ends up inside one shared library loaded by the libretro frontend.
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+    add_compile_definitions(EKA2L1_LIBRETRO=1)
+
+    set(EKA2L1_BUILD_TOOLS OFF CACHE BOOL "Disabled for the libretro core" FORCE)
+    set(EKA2L1_BUILD_TESTS OFF CACHE BOOL "Disabled for the libretro core" FORCE)
+    set(EKA2L1_BUILD_VULKAN_BACKEND OFF CACHE BOOL "Disabled for the libretro core" FORCE)
+    set(EKA2L1_ENABLE_DISCORD_RICH_PRESENCE OFF CACHE BOOL "Disabled for the libretro core" FORCE)
+    set(EKA2L1_ENABLE_QT_CAMERA OFF CACHE BOOL "Disabled for the libretro core" FORCE)
+    set(EKA2L1_DEPLOY_DMG OFF CACHE BOOL "Disabled for the libretro core" FORCE)
+    # Built-in native game patches stay; the LuaJIT runtime is left out.
+    set(EKA2L1_ENABLE_SCRIPTING_ABILITY ON CACHE BOOL "Native patches only in the libretro core" FORCE)
+    set(EKA2L1_SCRIPTING_LUA OFF CACHE BOOL "No LuaJIT in the libretro core" FORCE)
+endif()
 
 # Runtime sanitizer for debugging builds: "address" (ASan, memory errors) or
 # "thread" (TSan, data races and lock-order inversions). Empty disables both.

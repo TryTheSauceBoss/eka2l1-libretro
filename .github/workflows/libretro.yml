@@ -1,0 +1,143 @@
+name: libretro core
+
+on:
+  push:
+    branches:
+      - libretro
+  pull_request:
+    branches:
+      - libretro
+  workflow_dispatch:
+
+concurrency:
+  group: libretro-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  NDK_VERSION: 30.0.16248370
+
+jobs:
+  android-arm64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        submodules: recursive
+
+    - name: Install build tools
+      run: |
+        sudo apt-get update
+        sudo apt-get -y install ninja-build build-essential nasm zip
+
+    - name: Set up the Android NDK
+      run: |
+        SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+        yes | "$SDKMANAGER" --install "ndk;${NDK_VERSION}" > /dev/null || true
+        if [ -f "$ANDROID_HOME/ndk/${NDK_VERSION}/build/cmake/android.toolchain.cmake" ]; then
+          NDK="$ANDROID_HOME/ndk/${NDK_VERSION}"
+        else
+          echo "NDK ${NDK_VERSION} unavailable, using the runner's latest NDK"
+          NDK="$ANDROID_NDK_LATEST_HOME"
+        fi
+        echo "Using NDK at $NDK"
+        echo "NDK=$NDK" >> "$GITHUB_ENV"
+
+    - name: Identify FFmpeg cache
+      id: ffmpeg
+      run: |
+        echo "revision=$(git -C src/external/ffmpeg rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache FFmpeg
+      uses: actions/cache@v4
+      with:
+        path: build/ffmpeg-cache
+        key: ffmpeg-libretro-android-arm64-${{ env.NDK_VERSION }}-${{ steps.ffmpeg.outputs.revision }}
+
+    - name: Configure
+      run: |
+        cmake -S . -B build-android -G Ninja \
+          -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+          -DANDROID_ABI=arm64-v8a \
+          -DANDROID_PLATFORM=android-21 \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DEKA2L1_BUILD_LIBRETRO=ON \
+          -DCI=ON
+
+    - name: Build
+      run: cmake --build build-android --target eka2l1_libretro -j "$(nproc)"
+
+    - name: Package
+      run: |
+        OUT=build-android/libretro
+        "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded "$OUT/eka2l1_libretro_android.so"
+        mkdir -p package/cores package/info
+        cp "$OUT/eka2l1_libretro_android.so" package/cores/
+        cp "$OUT/eka2l1_libretro.info" package/info/
+        cp -r "$OUT/system" package/system
+        cp "$OUT/README.md" package/README.md
+        (cd package && zip -r -9 ../eka2l1_libretro_android_arm64.zip .)
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: eka2l1_libretro_android_arm64
+        path: eka2l1_libretro_android_arm64.zip
+
+    - name: Publish the latest build
+      if: github.event_name == 'push' && github.ref == 'refs/heads/libretro'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        git tag -f libretro-latest
+        git push -f origin libretro-latest
+        gh release view libretro-latest > /dev/null 2>&1 || \
+          gh release create libretro-latest --title "EKA2L1 libretro core (latest)" --prerelease \
+            --notes "Rolling build of the libretro branch. Android arm64 core with its system/eka2l1 folder."
+        gh release upload libretro-latest eka2l1_libretro_android_arm64.zip --clobber
+
+  linux-x64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        submodules: recursive
+
+    - name: Install build tools
+      run: |
+        sudo apt-get update
+        sudo apt-get -y install ninja-build build-essential nasm clang libsdl2-dev libx11-dev libgl-dev libegl-dev libwayland-dev libxkbcommon-dev zip
+
+    - name: Configure
+      run: |
+        cmake -S . -B build-linux -G Ninja \
+          -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DEKA2L1_BUILD_LIBRETRO=ON \
+          -DCI=ON
+
+    - name: Build
+      run: cmake --build build-linux --target eka2l1_libretro -j "$(nproc)"
+
+    - name: Package
+      run: |
+        OUT=build-linux/libretro
+        strip --strip-unneeded "$OUT/eka2l1_libretro.so"
+        mkdir -p package/cores package/info
+        cp "$OUT/eka2l1_libretro.so" package/cores/
+        cp "$OUT/eka2l1_libretro.info" package/info/
+        cp -r "$OUT/system" package/system
+        cp "$OUT/README.md" package/README.md
+        (cd package && zip -r -9 ../eka2l1_libretro_linux_x64.zip .)
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: eka2l1_libretro_linux_x64
+        path: eka2l1_libretro_linux_x64.zip
